@@ -90,23 +90,36 @@ assert.match(source, /Binding\s*\{\s*target: host\.slot\s*property: "clip"\s*whe
 console.log('Collected slot highlight clipping check passed')
 
 const indicators = fs.readFileSync(`${__dirname}/IndicatorStrip.qml`, 'utf8')
-let nativeRefreshes = 0, localRefreshes = 0
-const refreshContext = {
-  root: {nativeIndicators: {refresh() { nativeRefreshes++ }}},
-  refreshRequested() { localRefreshes++ },
-  indicatorHost: {refreshRequested() { localRefreshes++ }},
-}
-vm.createContext(refreshContext)
-vm.runInContext(`${qmlFunction('refresh', indicators)}\n${qmlFunction('onRefreshRequested', indicators)}`, refreshContext)
-refreshContext.refresh()
-assert.equal(nativeRefreshes, 1, 'actions must refresh the original bar indicators too')
-refreshContext.onRefreshRequested()
-assert.equal(nativeRefreshes, 1, 'native notifications must not cause a refresh loop')
-assert.equal(localRefreshes, 1)
-refreshContext.root.nativeIndicators = null
-refreshContext.refresh()
-assert.equal(localRefreshes, 2)
-console.log('Indicator refresh forwarding checks passed')
+assert.doesNotMatch(indicators, /\bLoader\b/, 'IndicatorStrip must not instantiate duplicate indicator Loaders')
+assert.doesNotMatch(indicators, /setSource\s*\(/, 'IndicatorStrip must not call setSource')
+assert.doesNotMatch(indicators, /plugins\/bar\/indicators\//, 'IndicatorStrip must not load native indicator QML files')
+assert.doesNotMatch(indicators, /\bProcess\b/, 'IndicatorStrip must not spawn Process instances')
+assert.doesNotMatch(indicators, /StdioCollector/, 'IndicatorStrip must not collect subprocess stdout')
+assert.doesNotMatch(indicators, /execDetached/, 'IndicatorStrip must not spawn detached processes')
+
+const indicatorContext = {}
+vm.createContext(indicatorContext)
+vm.runInContext(`${qmlFunction('entryId', indicators)}\n${qmlFunction('collectNativeIndicators', indicators)}`, indicatorContext)
+assert.equal(indicatorContext.entryId('Reminder'), 'Reminder')
+assert.equal(indicatorContext.entryId({id: 'NightLight', foo: 1}), 'NightLight')
+assert.equal(indicatorContext.entryId({}), '')
+assert.equal(indicatorContext.entryId(null), '')
+
+const activeReminder = {moduleName: 'Reminder', indicatorBlock: 'active', triggerPress() {}}
+const inactiveReminder = {moduleName: 'Reminder', indicatorBlock: 'inactive', triggerPress() {}}
+const activeNightLight = {moduleName: 'NightLight', indicatorBlock: 'active', triggerPress() {}}
+const inactiveDnd = {moduleName: 'Dnd', indicatorBlock: 'inactive', triggerPress() {}}
+const decorativeNode = {moduleName: 'NotAnIndicator'}
+const hiddenInactiveArea = {visible: false, children: [inactiveReminder, inactiveDnd]}
+const activeBlock = {visible: true, children: [activeReminder, activeNightLight]}
+const mapped = indicatorContext.collectNativeIndicators({
+  children: [decorativeNode, activeBlock, hiddenInactiveArea],
+})
+assert.equal(mapped.Reminder, inactiveReminder, 'must prefer persistent inactive instance even when active block appears first')
+assert.equal(mapped.Dnd, inactiveDnd, 'must traverse hidden inactive indicator areas')
+assert.equal(mapped.NightLight, activeNightLight, 'falls back to active clone when no inactive instance exists')
+assert.equal(mapped.NotAnIndicator, undefined, 'ignores children without triggerPress')
+console.log('Passive indicator discovery and static checks passed')
 
 const colorContext = {
   nativeItem: {children: [
@@ -130,7 +143,7 @@ colorContext.syncIconSizes()
 assert.equal(colorContext.panelButtons.length, 0, 'unloaded buttons must be released')
 assert.match(source, /property: "foreground"\s*when: host\.borrowed !== null\s*value: root\.foreground\s*restoreMode: Binding\.RestoreBindingOrValue/)
 assert.match(source, /property: "useActiveColor"\s*when: host\.borrowed !== null\s*value: false\s*restoreMode: Binding\.RestoreBindingOrValue/)
-assert.match(indicators, /foreground: Qt\.binding\(function\(\) \{ return root\.foreground \}\)/)
+assert.match(indicators, /foreground:\s*root\.foreground/)
 assert.match(indicators, /useActiveColor: false/)
 console.log('Panel icon color and binding restoration checks passed')
 

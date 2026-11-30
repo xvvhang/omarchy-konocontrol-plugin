@@ -559,6 +559,7 @@ Panel {
                 anchors.bottom: parent.bottom
                 height: parent.height
                 visible: root.indicatorsCollected
+                bar: root.bar
                 nativeIndicators: root.nativeIndicators
                 foreground: root.foreground
               }

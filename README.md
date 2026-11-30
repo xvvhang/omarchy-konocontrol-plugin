@@ -81,14 +81,18 @@ as well as the earlier combined slots. Collected widgets release their bar
 layout space and restore their original loader anchors when returned to Bar.
 Quick Actions follows the native indicator list rather than hardcoding removed
 indicators; available actions depend on the installed Omarchy version.
+Indicator buttons passively mirror the existing native `omarchy.indicators`
+instances without instantiating duplicate indicator components or spawning
+extra status probe processes.
 
 If an update still shows an empty control center, run `omarchy restart shell`
 once: plugin rescanning can retain cached QML components.
 
-Discovery regression checks (development only, requires Node.js):
+Discovery and lifecycle regression checks (development only, requires Node.js):
 
 ```sh
 node test_compat.cjs
+python3 -B test_indicators.py
 python3 -B test_artwork.py
 omarchy plugin validate .
 ```

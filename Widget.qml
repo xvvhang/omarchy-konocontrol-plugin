@@ -599,6 +599,7 @@ Panel {
                 readonly property var nativeItem: slot ? slot.activeItem : null
                 readonly property bool inlineAction: root.inlineWidget(widgetId, nativeItem)
                 readonly property bool specialCard: root.specialWidget(widgetId)
+                readonly property bool useMv7plusFallback: widgetId === "omarchy.mv7plus" && (!borrowed || !borrowed.visible || borrowed.implicitWidth <= 0)
                 parent: widgetId === "omarchy.media" ? mediaCardSlot : widgetId === "omarchy.menu" ? menuDock : widgetId === "omarchy.keyboard-layout" ? keyboardDock : inlineAction ? actionsFlow : cardsFlow
                 property var borrowed: null
                 property var originalParent: null
@@ -1011,9 +1012,9 @@ Panel {
                   visible: !root.configuring && !host.specialCard
                   x: host.widgetId === "omarchy.menu" || host.widgetId === "omarchy.keyboard-layout" ? Math.round((parent.width - width) / 2) : Style.spacing.rowPaddingX
                   y: Math.round((parent.height - height) / 2)
-                  implicitWidth: host.borrowed ? host.borrowed.implicitWidth : 0
+                  implicitWidth: host.useMv7plusFallback ? mv7plusFallbackIcon.implicitWidth : (host.borrowed ? host.borrowed.implicitWidth : 0)
                   width: host.widgetId === "omarchy.menu" || host.widgetId === "omarchy.keyboard-layout" ? implicitWidth : Math.max(0, Math.min(implicitWidth, parent.width - Style.spacing.rowPaddingX * 2))
-                  height: host.borrowed ? host.borrowed.implicitHeight : Style.bar.sizeHorizontal
+                  height: host.useMv7plusFallback ? mv7plusFallbackIcon.implicitHeight : (host.borrowed ? host.borrowed.implicitHeight : Style.bar.sizeHorizontal)
                   opacity: host.widgetId === "omarchy.menu" && !cardHover.hovered ? 0.65 : 1
                   BarIconButton {
                     anchors.fill: parent
@@ -1022,6 +1023,16 @@ Panel {
                     foreground: root.foreground
                     useActiveColor: false
                     text: host.nativeItem && host.nativeItem.muted ? "󰍭" : "󰍬"
+                    onPressed: function(button) { host.activate(button) }
+                  }
+                  BarIconButton {
+                    id: mv7plusFallbackIcon
+                    anchors.fill: parent
+                    visible: host.useMv7plusFallback
+                    bar: root.bar
+                    foreground: root.foreground
+                    useActiveColor: false
+                    text: host.nativeItem && host.nativeItem.micMuted ? "\uefc6" : "\ued03"
                     onPressed: function(button) { host.activate(button) }
                   }
                 }

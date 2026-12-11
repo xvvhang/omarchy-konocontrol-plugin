@@ -187,3 +187,9 @@ assert.doesNotMatch(cardMouseBlock[0], /onWheel:/, 'cardMouse must not swallow w
 assert.doesNotMatch(source, /\(root\.opened \|\| root\.returnOwner === host\.nativeItem\)/,
   'escape-target polling must not spin while only the drawer is open')
 console.log('Panel scrolling and timer regression checks passed')
+
+assert.match(source, /readonly property bool useMv7plusFallback:\s*widgetId === "omarchy\.mv7plus" && \(!borrowed \|\| !borrowed\.visible \|\| borrowed\.implicitWidth <= 0\)/)
+assert.match(source, /id: mv7plusFallbackIcon[\s\S]*?visible:\s*host\.useMv7plusFallback[\s\S]*?foreground:\s*root\.foreground[\s\S]*?useActiveColor:\s*false[\s\S]*?text:[\s\S]*?\\uefc6[\s\S]*?\\ued03/)
+assert.match(source, /implicitWidth:\s*host\.useMv7plusFallback \? mv7plusFallbackIcon\.implicitWidth : \(host\.borrowed \? host\.borrowed\.implicitWidth : 0\)/)
+assert.match(source, /height:\s*host\.useMv7plusFallback \? mv7plusFallbackIcon\.implicitHeight : \(host\.borrowed \? host\.borrowed\.implicitHeight : Style\.bar\.sizeHorizontal\)/)
+console.log('MV7+ fallback icon checks passed')
